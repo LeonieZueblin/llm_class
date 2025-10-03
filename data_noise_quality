@@ -1,0 +1,24 @@
+import pyarrow.parquet as pq
+
+# FYI, requires np <= 2
+import fasttext
+
+# Download from fasttext website:
+# https://huggingface.co/julien-c/fasttext-language-id/blob/0266da4549434de56667387618bc67dc6d2670ef/lid.176.bin
+_LID = fasttext.load_model("lid.176.bin")
+
+
+# Adapt as needed depending
+def is_en_fasttext(s: str, p_thresh=0.59) -> bool:
+    labels, probs = _LID.predict(s.replace("\n"," "), k=1)
+    return labels[0] == "__label__en" and probs[0] >= p_thresh
+
+file_path = "000_00000.parquet"
+
+table = pq.read_table(file_path)
+df = table.to_pandas()
+
+for _, row in df.iterrows():
+    if not is_en_fasttext(row["text"]):
+        print(row["text"])
+        print("="*40)
